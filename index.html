@@ -274,6 +274,15 @@
       .err-btn.retry { background: var(--wrong); color: #fff; }
       .err-btn.skip { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 
+      /* ---------- 問題タイプ表示 ---------- */
+      .q-type-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+      .q-type-badge { font-size: 12.5px; font-weight: 800; padding: 4px 12px; border-radius: 999px; letter-spacing: 0.06em; white-space: nowrap; }
+      .q-type-badge.type-title { color: #fff; background: var(--accent); }
+      .q-type-badge.type-artist { color: #06222a; background: var(--cyan); }
+      .q-type-badge.type-lyric { color: #241a00; background: var(--gold); }
+      .q-prompt { font-size: 15px; font-weight: 800; }
+      .choices.lyric .choice-btn { font-size: 15px; line-height: 1.55; }
+
       /* ---------- 選択肢 ---------- */
       .choices { display: flex; flex-direction: column; gap: 10px; }
       .choice-btn {
@@ -951,7 +960,7 @@
         <div class="title-header">
           <div class="badge">カラオケ年間ランキング クイズ</div>
           <h1>年代別カラオケ<br /><span class="accent">イントロドン！</span></h1>
-          <p class="subtitle">年代別ベスト10／年代別アニメ／年代別ロックバンドの3系統×6年代＋伝説のロックバンド曲50選＋5年区切り（全系統ミックス）、全30カテゴリ。<br />再生から10秒以内に、曲名を4択で当てよう！<br />速く答えるほどポイントアップ！サビ出しと2人対戦も選べるよ。</p>
+          <p class="subtitle">年代別ベスト10／年代別アニメ／年代別ロックバンドの3系統×6年代＋伝説のロックバンド曲50選＋5年区切り（全系統ミックス）、全30カテゴリ。<br />再生から10秒以内に、4択で当てよう！<br />速く答えるほどポイントアップ！時々「アーティスト当て」「歌詞当て」も混ざるよ。サビ出しと2人対戦も選べるよ。</p>
         </div>
 
         <div id="quick-box" class="quick-box" style="display:none">
@@ -1028,6 +1037,10 @@
         <div class="player-card">
           <div class="era-pill" id="quiz-era-label">1990年代 ベスト10</div>
           <div><span id="turn-banner" class="turn-banner" style="display:none"></span></div>
+          <div class="q-type-row">
+            <span id="q-type-badge" class="q-type-badge type-title">曲名当て</span>
+            <span id="q-prompt" class="q-prompt">この曲のタイトルは？</span>
+          </div>
           <div class="disc-wrap">
             <svg class="disc-ring" viewBox="0 0 132 132" width="132" height="132" aria-hidden="true">
               <circle class="ring-bg" cx="66" cy="66" r="61" fill="none" stroke-width="6" />
@@ -1185,6 +1198,7 @@
         </div>
         <div class="modal-body">
           <p><strong>基本の流れ：</strong>モードとカテゴリを選ぶ → 再生 → 10秒以内に4つの選択肢から曲名をタップ。10秒過ぎると時間切れで不正解になります。</p>
+          <p><strong>問題タイプ：</strong>ふだんは「曲名当て」ですが、時々「アーティスト当て」（歌っている人を当てる）と「歌詞当て」（今流れているサビや1番の歌詞フレーズを当てる）が混ざります。歌詞当ては歌詞が有名な曲だけが対象で、再生位置も歌詞に合わせてサビ／頭出しになります。得点ルールはどのタイプも同じです。</p>
           <p><strong>サビ出し：</strong>イントロではなく、プレビュー音源の後半（サビ付近）から再生されます。聴き覚えのあるメロディから曲名を当てよう。</p>
           <p><strong>2人対戦：</strong>同じ端末で1問ずつ交互に回答し、それぞれポイントを競います。各ターンの開始時に、まず「選曲するプレイヤーが操作してください」という受け渡し画面が出るので、端末を選曲する側に渡してからボタンを押してください。そのあと、答える側ではないプレイヤーが候補の5曲から「相手に出す曲」を選びます。選ばれた曲を答える側が聴いて4択で回答！全問終わると勝者を発表。2人とも結果画面からランキング登録できます。</p>
           <p><strong>ポイント：</strong>正解で基本100点 ＋ のこり秒数×10点（最大+100点）＋ 連続正解ボーナス（2連続目から+10点ずつ、最大+50点）。結果画面で名前を登録すると、この端末のランキングボードに載ります（総合ランキングはスコアでS〜Dグレード判定）。</p>
@@ -1693,6 +1707,10 @@
       let countdownTimer = null;
       let lastElapsed = null;
       let lastPoints = 0;
+      let currentQType = "title"; // この問題のタイプ: 'title'（曲名当て）| 'artist'（アーティスト当て）| 'lyric'（歌詞当て）
+      let currentPlayPos = "intro"; // この問題の再生開始位置: 'intro'（頭出し）| 'sabi'（サビ出し）
+      let currentCorrectValue = ""; // この問題の正解（曲名／アーティスト名／歌詞フレーズ）
+      let mixedCount = 0; // このゲームで出題済みのミックス問題（アーティスト当て＋歌詞当て）の数
 
       // モード状態（出題モード／対戦）
       let playMode = "intro"; // 'intro' | 'sabi'
@@ -1906,6 +1924,7 @@
         streak = 0;
         maxStreak = 0;
         songResults = {};
+        mixedCount = 0;
 
         players = [0, 1].map(i => ({ name: getBattleName(i), score: 0, correct: 0, streak: 0, maxStreak: 0 }));
         currentPlayerIdx = 0;
@@ -2028,6 +2047,21 @@
             loadPlayerStats();
           }
         }
+        // 問題タイプ（曲名／アーティスト／歌詞）を決め、再生位置と出題文を連動させる
+        currentQType = decideQType(currentSong);
+        const curLyric = currentQType === "lyric" ? lyricOf(currentSong) : null;
+        currentPlayPos = currentQType === "lyric"
+          ? (curLyric && curLyric.part === "sabi" ? "sabi" : "intro")
+          : playMode;
+        const typeBadge = $("q-type-badge");
+        typeBadge.className = "q-type-badge type-" + currentQType;
+        typeBadge.textContent = currentQType === "artist" ? "アーティスト当て" : currentQType === "lyric" ? "歌詞当て" : "曲名当て";
+        $("q-prompt").textContent = currentQType === "artist"
+          ? "この曲を歌っているのは誰？"
+          : currentQType === "lyric"
+            ? (curLyric && curLyric.part === "sabi" ? "今流れているサビの歌詞はどれ？" : "今流れている歌詞（1番）はどれ？")
+            : "この曲のタイトルは？";
+        choicesEl.classList.toggle("lyric", currentQType === "lyric");
         updateBattleUI();
         const key = songMapKey(currentSong);
         currentPreviewUrl = PREVIEW_MAP[key] || null;
@@ -2101,10 +2135,12 @@
       function setReadyState() {
         playBtn.disabled = false;
         setPlayIcon("play");
-        playLabel.textContent = playMode === "sabi" ? "サビを再生" : "イントロを再生";
-        playerStatus.textContent = playMode === "sabi"
-          ? "サビ付近から再生！再生した瞬間から10秒カウント開始"
-          : "再生した瞬間から10秒カウント開始！速く答えるほど高得点";
+        playLabel.textContent = currentPlayPos === "sabi" ? "サビを再生" : "イントロを再生";
+        playerStatus.textContent = currentQType === "lyric"
+          ? "歌詞をよく聴いて当てよう！再生した瞬間から10秒カウント開始"
+          : currentPlayPos === "sabi"
+            ? "サビ付近から再生！再生した瞬間から10秒カウント開始"
+            : "再生した瞬間から10秒カウント開始！速く答えるほど高得点";
       }
 
       function showAudioError() {
@@ -2279,7 +2315,7 @@
         return m ? m[1] : key;
       }
 
-      function renderChoices(targetSong) {
+      function renderTitleChoices(targetSong) {
         const era = ERA_DATA[currentEraKey];
         const decade = decadeOf(currentEraKey);
         const used = new Set([targetSong.title]);
@@ -2344,21 +2380,199 @@
           take(shuffle(rest));
         }
 
-        const allChoices = shuffle([targetSong.title, ...picked]);
-        const labels = ["A", "B", "C", "D"];
+        renderChoiceButtons(targetSong.title, picked);
+      }
 
+      // 歌詞当て用データ：サビ／1番の歌い出しの歌詞が特に有名で間違えようのない曲だけを収録。
+      // キーは「曲名|アーティスト」（収録曲と一致させる）。part は "sabi"（サビ）か "verse"（1番の歌い出し）で、
+      // 再生開始位置もこれに合わせる（sabi＝サビ出し再生、verse＝頭出し再生）。
+      const LYRIC_MAP = {
+        "負けないで|ZARD": { text: "負けないで もう少し", part: "sabi" },
+        "チェリー|スピッツ": { text: "愛してるの響きだけで 強くなれる気がしたよ", part: "sabi" },
+        "ロビンソン|スピッツ": { text: "誰も触れない 二人だけの国", part: "sabi" },
+        "空も飛べるはず|スピッツ": { text: "君と出会った奇跡が この胸にあふれてる", part: "sabi" },
+        "糸|中島みゆき": { text: "縦の糸はあなた 横の糸は私", part: "sabi" },
+        "ハナミズキ|一青窈": { text: "君と好きな人が 百年続きますように", part: "sabi" },
+        "小さな恋のうた|MONGOL800": { text: "ほら あなたにとって大事な人ほど すぐそばにいるの", part: "sabi" },
+        "キセキ|GReeeeN": { text: "明日 今日よりも好きになれる", part: "sabi" },
+        "世界に一つだけの花|SMAP": { text: "世界に一つだけの花 一人一人違う種を持つ", part: "sabi" },
+        "粉雪|レミオロメン": { text: "粉雪舞う季節は いつもすれ違い", part: "sabi" },
+        "3月9日|レミオロメン": { text: "流れる季節の真ん中で", part: "sabi" },
+        "Lemon|米津玄師": { text: "夢ならばどれほどよかったでしょう", part: "sabi" },
+        "マリーゴールド|あいみょん": { text: "麦わらの帽子の君が 揺れたマリーゴールドに似てる", part: "sabi" },
+        "Pretender|Official髭男dism": { text: "グッバイ 君の運命のヒトは僕じゃない", part: "sabi" },
+        "恋|星野源": { text: "夫婦を超えてゆけ", part: "sabi" },
+        "前前前世|RADWIMPS": { text: "前前前世から僕は 君を探しはじめたよ", part: "sabi" },
+        "ドライフラワー|優里": { text: "私達はドライフラワー", part: "sabi" },
+        "夜に駆ける|YOASOBI": { text: "沈むように溶けてゆくように", part: "sabi" },
+        "アイドル|YOASOBI": { text: "誰も彼も虜にしていく", part: "sabi" },
+        "紅蓮華|LiSA": { text: "強くなれる理由を知った", part: "sabi" },
+        "炎|LiSA": { text: "さよなら ありがとう 声の限り", part: "sabi" },
+        "残酷な天使のテーゼ|高橋洋子": { text: "残酷な天使のように 少年よ 神話になれ", part: "sabi" },
+        "魂のルフラン|高橋洋子": { text: "私に戻りなさい 生まれる前に", part: "sabi" },
+        "Butter-Fly|和田光司": { text: "無限大な夢のあとの 何もない世の中じゃ", part: "sabi" },
+        "ウィーアー!|きただにひろし": { text: "ありったけの夢をかき集め", part: "sabi" },
+        "CHA-LA HEAD-CHA-LA|影山ヒロノブ": { text: "光る雲を突き抜け Fly Away", part: "sabi" },
+        "タッチ|岩崎良美": { text: "呼吸を止めて一秒 あなた真剣な目をしたから", part: "sabi" },
+        "赤いスイートピー|松田聖子": { text: "心の岸辺に咲いた 赤いスイートピー", part: "sabi" },
+        "天城越え|石川さゆり": { text: "あなたと越えたい 天城越え", part: "sabi" },
+        "フレンズ|レベッカ": { text: "口づけをかわした日は", part: "sabi" },
+        "Diamonds|PRINCESS PRINCESS": { text: "あの頃は 何もなくて", part: "sabi" },
+        "M|PRINCESS PRINCESS": { text: "いつも一緒にいたかった", part: "sabi" },
+        "ultra soul|B'z": { text: "そして輝く ウルトラソウル", part: "sabi" },
+        "I LOVE YOU|尾崎豊": { text: "I LOVE YOU 今だけは悲しい歌 聞きたくないよ", part: "sabi" },
+        "シングルベッド|シャ乱Q": { text: "夢の中でしか 会えないなんて", part: "sabi" },
+        "さくら（独唱）|森山直太朗": { text: "さくら さくら 今 咲き誇る", part: "sabi" },
+        "雪の華|中島美嘉": { text: "のびた影を 歩道に並べ", part: "sabi" },
+        "涙そうそう|夏川りみ": { text: "いちばん星に祈る それが私のくせになり", part: "sabi" },
+        "世界が終るまでは…|WANDS": { text: "世界が終るまでは 離れる事もない", part: "sabi" },
+        "ゆずれない願い|田村直美": { text: "止まらない未来を目指して", part: "sabi" },
+        "DAN DAN 心魅かれてく|FIELD OF VIEW": { text: "DAN DAN 心魅かれてく", part: "sabi" },
+        "Get Wild|TM NETWORK": { text: "Get wild and tough", part: "sabi" },
+        "ペガサス幻想|MAKE-UP": { text: "抱きしめた心の小宇宙", part: "sabi" },
+        "魔訶不思議アドベンチャー!|高橋洋樹": { text: "つかもうぜ ドラゴンボール", part: "sabi" },
+        "only my railgun|fripSide": { text: "放て！心に刻んだ夢を", part: "sabi" },
+        "コネクト|ClariS": { text: "交わした約束忘れないよ", part: "sabi" },
+        "シルエット|KANA-BOON": { text: "いっせーのーせで踏み込むゴーライン", part: "sabi" },
+        "千本桜|WhiteFlame feat.初音ミク": { text: "千本桜 夜ニ紛レ", part: "sabi" },
+        "女々しくて|ゴールデンボンバー": { text: "女々しくて辛いよ", part: "sabi" },
+        "ひまわりの約束|秦 基博": { text: "君のために出来ることが 僕にあるかな", part: "sabi" },
+        "白日|King Gnu": { text: "真っ新に生まれ変わって", part: "sabi" },
+        "SPECIALZ|King Gnu": { text: "You are my special", part: "sabi" },
+        "KICK BACK|米津玄師": { text: "努力 未来 A BEAUTIFUL STAR", part: "sabi" },
+        "RPG|SEKAI NO OWARI": { text: "空は青く澄み渡り", part: "sabi" },
+        "花|ORANGE RANGE": { text: "花びらのように散りゆく中で", part: "sabi" },
+        "ともに|WANIMA": { text: "ともに歩き ともに探し", part: "sabi" },
+        "The Beginning|ONE OK ROCK": { text: "Just give me a reason", part: "sabi" },
+        "そばかす|JUDY AND MARY": { text: "思い出はいつもキレイだけど", part: "sabi" },
+        "名もなき詩|Mr.Children": { text: "愛はきっと奪うでも与えるでもなくて", part: "sabi" },
+        "心の旅|チューリップ": { text: "だから今夜だけは 君を抱いていたい", part: "sabi" },
+        "銀河鉄道999|ゴダイゴ": { text: "さあ行くんだ その顔を上げて", part: "sabi" },
+        "雨上がりの夜空に|RCサクセション": { text: "こんな夜に お前に乗れないなんて", part: "sabi" },
+        "いとしのエリー|サザンオールスターズ": { text: "エリー my love so sweet", part: "sabi" },
+        "青春時代|森田公一とトップギャラン": { text: "青春時代が夢なんて", part: "sabi" },
+        "北の宿から|都はるみ": { text: "あなた変わりはないですか", part: "sabi" },
+        "時の過ぎゆくままに|沢田研二": { text: "時の過ぎゆくままに この身をまかせ", part: "sabi" },
+        "Runner|爆風スランプ": { text: "走る走る 俺たち", part: "sabi" },
+        "異邦人|久保田早紀": { text: "子供たちが空に向かい 両手をひろげ", part: "sabi" },
+        "勝手にしやがれ|沢田研二": { text: "勝手にしやがれ 出て行くんだろう", part: "sabi" },
+        "水平線|back number": { text: "水平線が光る朝に", part: "sabi" },
+        "Subtitle|Official髭男dism": { text: "正しさよりも 優しさが欲しい", part: "sabi" },
+        "猫|DISH//": { text: "君がいなくなった日々は", part: "sabi" },
+        "怪獣の花唄|Vaundy": { text: "思い出すのは 君の歌", part: "sabi" },
+        "うっせぇわ|Ado": { text: "うっせぇ うっせぇ うっせぇわ", part: "sabi" },
+        "新時代|Ado": { text: "新時代はこの未来だ", part: "sabi" },
+        "恋におちて -Fall in love-|小林明子": { text: "I'm just a woman fall in love", part: "sabi" },
+        "CAN YOU CELEBRATE?|安室奈美恵": { text: "Can you celebrate?", part: "sabi" },
+        "TRAIN-TRAIN|THE BLUE HEARTS": { text: "TRAIN-TRAIN 走ってゆく", part: "sabi" },
+        "TSUNAMI|サザンオールスターズ": { text: "風に戸惑う弱気な僕", part: "verse" },
+        "First Love|宇多田ヒカル": { text: "最後のキスは タバコのフレーバーがした", part: "verse" },
+        "LOVE PHANTOM|B'z": { text: "いらない何も 捨ててしまおう", part: "verse" },
+        "君が好きだと叫びたい|BAAD": { text: "眩しい陽射しを背に 走り出す街の中", part: "verse" },
+        "リンダリンダ|THE BLUE HEARTS": { text: "ドブネズミみたいに美しくなりたい", part: "verse" },
+        "宇宙戦艦ヤマト|ささきいさお": { text: "さらば地球よ 旅立つ船は", part: "verse" },
+        "マジンガーZ|水木一郎": { text: "空にそびえる くろがねの城", part: "verse" },
+        "銀河鉄道999|ささきいさお": { text: "汽車は闇を抜けて 光の海へ", part: "verse" },
+        "鉄腕アトム|上高田少年合唱団": { text: "心正しい 科学の子", part: "verse" },
+        "キャンディ キャンディ|堀江美都子": { text: "そばかすなんて 気にしないわ", part: "verse" },
+        "デビルマンのうた|水木一郎": { text: "あれは誰だ 誰だ 誰だ あれはデビル", part: "verse" },
+        "ガッチャマンの歌|子門真人": { text: "誰だ 誰だ 誰だ 空の彼方に踊る影", part: "verse" },
+        "津軽海峡・冬景色|石川さゆり": { text: "上野発の夜行列車 おりた時から", part: "verse" },
+        "木綿のハンカチーフ|太田裕美": { text: "恋人よ 僕は旅立つ", part: "verse" },
+        "喝采|ちあきなおみ": { text: "いつものように 幕が開き", part: "verse" },
+        "ラムのラブソング|松谷祐子": { text: "あんまりソワソワしないで", part: "verse" },
+        "今宵の月のように|エレファントカシマシ": { text: "くだらねえとつぶやいて", part: "verse" },
+        "青と夏|Mrs. GREEN APPLE": { text: "涼しい風吹く 青空の匂い", part: "verse" },
+        "愛をとりもどせ!!|クリスタルキング": { text: "Youはshock 愛で空が落ちてくる", part: "verse" },
+        "天体観測|BUMP OF CHICKEN": { text: "見えないものを見ようとして", part: "verse" }
+      };
+
+      function lyricOf(song) {
+        return song ? (LYRIC_MAP[song.title + "|" + song.artist] || null) : null;
+      }
+
+      // 問題タイプ決定：基本は曲名当て。ミックス問題（アーティスト／歌詞）は10問中2〜3問を目安に混ぜ、
+      // 終盤まで2問に届かない場合は残り問題で確実に混ぜる。歌詞当ては歌詞データのある曲だけ。
+      function decideQType(song) {
+        const remaining = totalQ() - currentIndex;
+        const need = Math.max(0, 2 - mixedCount);
+        let type = "title";
+        if (mixedCount < 3) {
+          if (need >= remaining) {
+            type = lyricOf(song) ? "lyric" : "artist";
+          } else {
+            const r = Math.random();
+            if (lyricOf(song) && r < 0.16) type = "lyric";
+            else if (r < 0.30) type = "artist";
+          }
+        }
+        if (type !== "title") mixedCount++;
+        return type;
+      }
+
+      // 選択肢ボタンの共通生成（正解1つ＋不正解3つをシャッフルして表示）
+      function renderChoiceButtons(correctValue, decoyValues) {
+        const allChoices = shuffle([correctValue, ...decoyValues]);
+        const labels = ["A", "B", "C", "D"];
         choicesEl.innerHTML = "";
-        allChoices.forEach((title, idx) => {
+        allChoices.forEach((value, idx) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "choice-btn";
-          btn.dataset.title = title;
+          btn.dataset.value = value;
           btn.innerHTML = `
             <span class="choice-label">${labels[idx]}</span>
-            <span>${escapeHtml(title)}</span>`;
-          btn.addEventListener("click", () => handleAnswer(title, btn));
+            <span>${escapeHtml(value)}</span>`;
+          btn.addEventListener("click", () => handleAnswer(value, btn));
           choicesEl.appendChild(btn);
         });
+      }
+
+      // アーティスト当て：同じ系統・同じ年代のアーティストを優先して紛らわしく並べる
+      function renderArtistChoices(targetSong) {
+        const era = ERA_DATA[currentEraKey];
+        const sys = era.system || "best";
+        const decade = decadeOf(currentEraKey);
+        const tiers = [[], [], []];
+        Object.entries(ERA_DATA).forEach(([k2, e2]) => {
+          const sameSys = (e2.system || "best") === sys;
+          const sameDec = decadeOf(k2) === decade;
+          e2.songs.forEach(s2 => {
+            if (sameSys && sameDec) tiers[0].push(s2.artist);
+            else if (sameSys || sameDec) tiers[1].push(s2.artist);
+            else tiers[2].push(s2.artist);
+          });
+        });
+        const used = new Set([targetSong.artist]);
+        const picked = [];
+        tiers.forEach(tier => {
+          shuffle([...new Set(tier)]).forEach(a => {
+            if (picked.length < 3 && !used.has(a)) { used.add(a); picked.push(a); }
+          });
+        });
+        renderChoiceButtons(targetSong.artist, picked);
+      }
+
+      // 歌詞当て：不正解は他の収録曲の歌詞フレーズから選ぶ
+      function renderLyricChoices(targetSong, lyric) {
+        const others = [];
+        Object.values(LYRIC_MAP).forEach(l => { if (l.text !== lyric.text) others.push(l.text); });
+        renderChoiceButtons(lyric.text, shuffle([...new Set(others)]).slice(0, 3));
+      }
+
+      // 問題タイプに応じた選択肢の振り分け
+      function renderChoices(targetSong) {
+        if (currentQType === "artist") {
+          currentCorrectValue = targetSong.artist;
+          renderArtistChoices(targetSong);
+        } else if (currentQType === "lyric" && lyricOf(targetSong)) {
+          const lyric = lyricOf(targetSong);
+          currentCorrectValue = lyric.text;
+          renderLyricChoices(targetSong, lyric);
+        } else {
+          currentCorrectValue = targetSong.title;
+          renderTitleChoices(targetSong);
+        }
       }
 
       playBtn.addEventListener("click", () => {
@@ -2418,7 +2632,7 @@
 
       function playIntro() {
         stopAudio();
-        audio.currentTime = playMode === "sabi" ? sabiStartTime() : 0;
+        audio.currentTime = currentPlayPos === "sabi" ? sabiStartTime() : 0;
         const playPromise = audio.play();
         if (playPromise !== undefined) {
           playPromise
@@ -2426,7 +2640,7 @@
               isPlaying = true;
               playBtn.classList.add("playing");
               setPlayIcon("stop");
-              playLabel.textContent = playMode === "sabi" ? "サビ再生中…" : "再生中…";
+              playLabel.textContent = currentPlayPos === "sabi" ? "サビ再生中…" : "再生中…";
               startCountdown();
               playerStatus.textContent = "10秒以内に答えよう！速いほど高得点";
 
@@ -2459,7 +2673,7 @@
         playBtn.classList.remove("playing");
         if (!playBtn.disabled && currentPreviewUrl) {
           setPlayIcon("play");
-          playLabel.textContent = playMode === "sabi" ? "サビを再生" : "イントロを再生";
+          playLabel.textContent = currentPlayPos === "sabi" ? "サビを再生" : "イントロを再生";
         }
       }
 
@@ -2475,13 +2689,13 @@
         audioErrorEl.classList.remove("active");
 
         const targetSong = currentSong;
-        const isCorrect = !isTimeout && selectedTitle === targetSong.title;
+        const isCorrect = !isTimeout && selectedTitle === currentCorrectValue;
 
         const buttons = choicesEl.querySelectorAll(".choice-btn");
         buttons.forEach(btn => {
           btn.disabled = true;
           btn.classList.remove("locked");
-          if (btn.dataset.title === targetSong.title) {
+          if (btn.dataset.value === currentCorrectValue) {
             btn.classList.add("correct");
             btn.querySelector(".choice-label").textContent = "✓";
           } else if (btn === selectedBtn && !isCorrect) {
@@ -2534,9 +2748,15 @@
           ? `${targetSong.year}年発売 ・ ${ERA_DATA[currentEraKey].label}プール`
           : `${ERA_DATA[currentEraKey].label} ${categoryRankPrefix(ERA_DATA[currentEraKey])} 第${targetSong.rank}位`;
 
+        const noteParts = [];
+        if (currentQType === "lyric") {
+          const l = lyricOf(targetSong);
+          if (l) noteParts.push(`正解の歌詞：「${l.text}」（${l.part === "sabi" ? "サビ" : "1番の歌い出し"}）`);
+        }
         const altNote = ALT_AUDIO[key];
-        if (altNote) {
-          feedbackNote.textContent = `※ この曲は原曲が音楽配信されていないため、${altNote}で出題しました。`;
+        if (altNote) noteParts.push(`※ この曲は原曲が音楽配信されていないため、${altNote}で出題しました。`);
+        if (noteParts.length) {
+          feedbackNote.textContent = noteParts.join(" ");
           feedbackNote.style.display = "block";
         } else {
           feedbackNote.style.display = "none";
