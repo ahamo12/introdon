@@ -887,10 +887,53 @@
       .pick-btn:nth-child(2) { animation-delay: 0.04s; }
       .pick-btn:nth-child(3) { animation-delay: 0.08s; }
       .pick-btn:nth-child(4) { animation-delay: 0.12s; }
+      .pick-btn:nth-child(5) { animation-delay: 0.16s; }
       .pick-btn:active { transform: scale(0.985); border-color: var(--gold); background: rgba(255, 197, 61, 0.08); }
       .pick-song-title { font-size: 17px; font-weight: 800; line-height: 1.45; }
       .pick-song-artist { font-size: 12.5px; color: var(--text-sub); font-weight: 700; }
       .pick-scores { margin-top: 16px; font-size: 12.5px; color: var(--text-sub); font-weight: 700; line-height: 1.6; }
+
+      /* ---------- 対戦：端末の受け渡し画面 ---------- */
+      .handoff-card { padding: 24px 16px 20px; }
+      .handoff-avatar {
+        width: 84px; height: 84px;
+        margin: 18px auto 4px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--gold), var(--accent-2));
+        color: #241a00;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 34px; font-weight: 800; line-height: 1;
+        box-shadow: 0 10px 24px rgba(255, 197, 61, 0.3);
+      }
+      .handoff-role {
+        display: inline-block;
+        margin-top: 12px;
+        font-size: 12px; font-weight: 800; letter-spacing: 0.14em;
+        color: var(--gold);
+        border: 1.5px solid rgba(255, 197, 61, 0.55);
+        padding: 4px 12px; border-radius: 999px;
+      }
+      .handoff-title { font-size: 24px; font-weight: 800; line-height: 1.55; margin-top: 14px; }
+      .handoff-title .handoff-name { color: var(--gold); }
+      .handoff-desc { font-size: 14px; color: var(--text-sub); line-height: 1.75; margin-top: 10px; }
+      .handoff-desc strong { color: var(--text); }
+      .handoff-ready-btn {
+        width: 100%;
+        min-height: 64px;
+        margin-top: 22px;
+        padding: 14px;
+        border: none;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        font-size: 17px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(255, 70, 85, 0.35);
+        transition: transform 0.12s var(--ease-out);
+      }
+      .handoff-ready-btn:active { transform: scale(0.98); }
+      .handoff-note { margin-top: 12px; font-size: 12px; color: var(--text-sub); line-height: 1.6; }
 
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
@@ -1033,6 +1076,21 @@
         </div>
       </section>
 
+      <!-- 対戦：端末の受け渡し画面（選曲フェーズの前） -->
+      <section id="handoff-screen" class="screen">
+        <div class="pick-card handoff-card">
+          <div class="pick-qnum" id="handoff-qnum">1 / 10 問目</div>
+          <div><span class="era-pill" id="handoff-era-label">カテゴリ</span></div>
+          <div class="handoff-avatar" id="handoff-avatar" aria-hidden="true">P</div>
+          <div><span class="handoff-role">選曲プレイヤー</span></div>
+          <div class="handoff-title" id="handoff-title"></div>
+          <p class="handoff-desc" id="handoff-desc"></p>
+          <button id="handoff-ready-btn" class="handoff-ready-btn" type="button">準備OK、選曲画面へ</button>
+          <p class="handoff-note">選曲画面では候補5曲の曲名が見えます。答える側は見ないようにしてね。</p>
+          <p class="pick-scores" id="handoff-scores"></p>
+        </div>
+      </section>
+
       <!-- 対戦：選曲フェーズ画面 -->
       <section id="pick-screen" class="screen">
         <div class="pick-card">
@@ -1128,7 +1186,7 @@
         <div class="modal-body">
           <p><strong>基本の流れ：</strong>モードとカテゴリを選ぶ → 再生 → 10秒以内に4つの選択肢から曲名をタップ。10秒過ぎると時間切れで不正解になります。</p>
           <p><strong>サビ出し：</strong>イントロではなく、プレビュー音源の後半（サビ付近）から再生されます。聴き覚えのあるメロディから曲名を当てよう。</p>
-          <p><strong>2人対戦：</strong>同じ端末で1問ずつ交互に回答し、それぞれポイントを競います。各ターンの開始時に、答える側ではないプレイヤーが候補の4曲から「相手に出す曲」を選びます。選ばれた曲を答える側が聴いて4択で回答！全問終わると勝者を発表。2人とも結果画面からランキング登録できます。</p>
+          <p><strong>2人対戦：</strong>同じ端末で1問ずつ交互に回答し、それぞれポイントを競います。各ターンの開始時に、まず「選曲するプレイヤーが操作してください」という受け渡し画面が出るので、端末を選曲する側に渡してからボタンを押してください。そのあと、答える側ではないプレイヤーが候補の5曲から「相手に出す曲」を選びます。選ばれた曲を答える側が聴いて4択で回答！全問終わると勝者を発表。2人とも結果画面からランキング登録できます。</p>
           <p><strong>ポイント：</strong>正解で基本100点 ＋ のこり秒数×10点（最大+100点）＋ 連続正解ボーナス（2連続目から+10点ずつ、最大+50点）。結果画面で名前を登録すると、この端末のランキングボードに載ります（総合ランキングはスコアでS〜Dグレード判定）。</p>
           <p><strong>5年区切り：</strong>1970年から5年単位の区分で、全系統の曲を発売年で横断して出題します（例：1975–79年）。</p>
           <p><strong>効果音：</strong>正解・不正解で短い効果音が鳴ります。メイン画面の「効果音」ボタンでON／OFFできます。</p>
@@ -1695,6 +1753,7 @@
       const resultScreen = $("result-screen");
       const boardScreen = $("board-screen");
       const pickScreen = $("pick-screen");
+      const handoffScreen = $("handoff-screen");
       const eraListEl = $("era-list");
       const qNumEl = $("q-num");
       const scoreValEl = $("score-val");
@@ -1751,7 +1810,7 @@
       }
 
       function showScreen(screenEl) {
-        [titleScreen, quizScreen, resultScreen, boardScreen, pickScreen].forEach(s => s.classList.remove("active"));
+        [titleScreen, quizScreen, resultScreen, boardScreen, pickScreen, handoffScreen].forEach(s => s.classList.remove("active"));
         screenEl.classList.add("active");
         window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
       }
@@ -1857,7 +1916,7 @@
         buildProgress();
         updateStatusBar(false);
         if (isBattleGame) {
-          startPickPhase();
+          startHandoffPhase();
         } else {
           showScreen(quizScreen);
           loadQuestion();
@@ -3000,8 +3059,33 @@
       howtoModal.addEventListener("click", (e) => { if (e.target === howtoModal) closeHowto(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeHowto(); });
 
-      /* ================= 対戦：選曲フェーズ ================= */
-      // ターン開始時、答える側ではないプレイヤーが候補4曲から出題曲を選ぶ
+      /* ================= 対戦：受け渡し画面 → 選曲フェーズ ================= */
+      // ターン開始時、まず端末を選曲プレイヤーに渡すための画面を挟む。
+      // 選曲候補の曲名はこの画面では見せず、準備OKボタンで初めて選曲画面を開く。
+      function startHandoffPhase() {
+        stopAudio();
+        stopCountdown();
+        const era = ERA_DATA[currentEraKey];
+        const answererIdx = currentIndex % 2;
+        const pickerIdx = 1 - answererIdx;
+        const answerer = players[answererIdx];
+        const picker = players[pickerIdx];
+        $("handoff-qnum").textContent = `${currentIndex + 1} / ${totalQuestions} 問目`;
+        $("handoff-era-label").textContent = categoryHeading(era) + modeSuffixShort();
+        $("handoff-avatar").textContent = (picker.name || "P").trim().charAt(0) || "P";
+        $("handoff-title").innerHTML = `選曲する<span class="handoff-name">${escapeHtml(picker.name)}さん</span>が<br />操作してください`;
+        $("handoff-desc").innerHTML = `次に答えるのは <strong>${escapeHtml(answerer.name)}さん</strong> です。<br />端末を ${escapeHtml(picker.name)}さん に渡して、準備ができたら下のボタンを押してください。${escapeHtml(picker.name)}さんが候補5曲から、${escapeHtml(answerer.name)}さんに出す曲を選びます。`;
+        $("handoff-ready-btn").textContent = `${picker.name}です、選曲画面へ`;
+        $("handoff-scores").textContent = `${players[0].name} ${players[0].score}点　VS　${players[1].name} ${players[1].score}点`;
+        showScreen(handoffScreen);
+      }
+
+      $("handoff-ready-btn").addEventListener("click", () => {
+        playCorrectSound();
+        startPickPhase();
+      });
+
+      // 選曲フェーズ：答える側ではないプレイヤーが候補5曲から出題曲を選ぶ
       function startPickPhase() {
         stopAudio();
         stopCountdown();
@@ -3017,7 +3101,7 @@
         $("pick-scores").textContent = `${players[0].name} ${players[0].score}点　VS　${players[1].name} ${players[1].score}点`;
         const listEl = $("pick-list");
         listEl.innerHTML = "";
-        const candidates = battlePool.slice(0, Math.min(4, battlePool.length));
+        const candidates = battlePool.slice(0, Math.min(5, battlePool.length));
         candidates.forEach(song => {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -3037,10 +3121,10 @@
         showScreen(pickScreen);
       }
 
-      // 次のターンへ：対戦でまだ問題が残っていれば選曲フェーズから、それ以外は通常ロード
+      // 次のターンへ：対戦でまだ問題が残っていれば受け渡し画面→選曲フェーズから、それ以外は通常ロード
       function advanceTurn() {
         if (playerMode === "battle" && currentIndex < totalQuestions) {
-          startPickPhase();
+          startHandoffPhase();
         } else {
           loadQuestion();
         }
