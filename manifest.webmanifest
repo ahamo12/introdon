@@ -1,0 +1,15 @@
+{
+  "name": "年代別カラオケ イントロドン",
+  "short_name": "イントロドン",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#120c29",
+  "theme_color": "#120c29",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
